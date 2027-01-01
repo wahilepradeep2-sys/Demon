@@ -1,0 +1,47 @@
+name: Build Demon APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Cordova
+        run: npm install -g cordova
+
+      - name: Create and build Android app
+        run: |
+          mkdir -p "$RUNNER_TEMP/DemonAPK"
+          cd "$RUNNER_TEMP/DemonAPK"
+          cordova create . com.wahilepradeep2sys.demon Demon
+          cp "$GITHUB_WORKSPACE/Demon_v11.6_OceanFix.html" www/index.html
+          cordova platform add android
+          cordova build android --debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Demon-debug-apk
+          path: ${{ runner.temp }}/DemonAPK/platforms/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
